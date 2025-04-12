@@ -1,0 +1,151 @@
+{% extends "layout.html" %} {% block home %}
+
+<style>
+  /* Chat Button Circle */
+  #chat-toggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background-color: #007bff;
+    color: white;
+    border-radius: 50%;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    font-size: 30px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+  }
+
+  /* Chat Window */
+  #chat-window {
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    width: 320px;
+    max-height: 450px;
+    background: #f9f9f9;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    display: none;
+    flex-direction: column;
+    padding: 10px;
+    z-index: 1000;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  #chat-box {
+    border: 1px solid #ccc;
+    background: white;
+    padding: 10px;
+    height: 300px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+  }
+
+  #chat-window input {
+    width: 70%;
+    padding: 5px;
+  }
+
+  #chat-window button {
+    padding: 5px 10px;
+    margin-left: 5px;
+  }
+</style>
+
+<div id="info" class="col-md-8">
+  <div class="card m-3">
+    <img
+      src="{{ url_for('static',filename='images/cover.jpg')}}"
+      class="card-img-top"
+      alt="Food Cover Image"
+    />
+    <div class="card-body">
+      <h5 class="card-title text-center" id="infotitle">
+        Recipe Generation from Food Image
+      </h5>
+      <br />
+      <p class="card-text" id="infobody">
+        Upload any Food Image<br />
+        Our Model will predict its Food Name, Ingredients and its Recipe.
+      </p>
+      <p class="card-text">
+        <small class="text-muted">Processing time : Approx 40s</small>
+      </p>
+    </div>
+  </div>
+</div>
+
+<div id="loading" style="display: none" class="col-md-8">
+  <div class="loader">
+    <div class="inner one"></div>
+    <div class="inner two"></div>
+    <div class="inner three"></div>
+    <h4>Loading</h4>
+    <h5>Kindly wait for few seconds</h5>
+  </div>
+</div>
+
+<hr />
+<div id="chat-toggle" onclick="toggleChat()">💬</div>
+
+<!-- Hidden Chat Window -->
+<div id="chat-window">
+  <h2 class="text-center mt-2">Food Chatbot</h2>
+
+  <div id="chat-box"></div>
+
+  <div class="input-group">
+    <input
+      type="text"
+      id="user-input"
+      placeholder="Type your question here..."
+    />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+<script>
+  function toggleChat() {
+    const chatWindow = document.getElementById("chat-window");
+    chatWindow.style.display =
+      chatWindow.style.display === "none" || chatWindow.style.display === ""
+        ? "flex"
+        : "none";
+  }
+
+  async function sendMessage() {
+    let userInput = document.getElementById("user-input").value.trim();
+    const chatBox = document.getElementById("chat-box");
+
+    if (!userInput) return;
+
+    chatBox.innerHTML += `<p><strong>You:</strong> ${userInput}</p>`;
+    document.getElementById("user-input").value = "";
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: userInput }),
+    });
+
+    const data = await response.json();
+
+    const formattedResponse = data.response
+      .replace(/\*+/g, "")
+      .split(/(?=\b[A-Z][a-z]+)/)
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0)
+      .map((item) => `→ ${item}`)
+      .join("<br><br>");
+
+    chatBox.innerHTML += `<p><strong>Bot:</strong><br>${formattedResponse}</p>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+</script>
+
+{% endblock %}
